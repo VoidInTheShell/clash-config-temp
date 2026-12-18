@@ -21,6 +21,9 @@
 | ------------------------ | ------------------ |
 | `PROXY`、常规境外站点、CDN 和资源下载 | 自动选择所有机场节点中延迟最低的节点 |
 | `AI`、`Claude`            | 跟随 `PROXY`         |
+| `Google`                 | 跟随 `PROXY`         |
+| `GoogleCN`（受控 Google 大陆可达资产） | 跟随 `Google`（可切 `DIRECT`） |
+| `DevTools`（Go/Kotlin/Android/Maven/Gradle 等工具链） | 跟随 `PROXY`（可切 `DIRECT`） |
 | `TikTok`                 | 直连 `DIRECT`       |
 | `海淘购物`                  | 跟随 `PROXY`         |
 | `跨境金融`                   | 跟随 `PROXY`         |
@@ -103,7 +106,7 @@ Claude 拆成两个 provider：
 ## DNS、IP 检测与公共规则
 
 - 代理 DNS 使用 DoH；直连和节点域名解析保持独立路径。支持广告与 HTTPDNS 拦截、Google 分流、游戏平台下载、跨境金融与 IP 代理池规则。
-- 规则集声明必须匹配上游内容：`VoidClaude` 与 `PCDN` 用 `class_yaml`（`behavior: classical`），因为前者含 `PROCESS-NAME`/`IP-CIDR`/`IP-ASN`、后者含 `DOMAIN-REGEX`，这些类型 `behavior: domain` 无法承载；`VoidGlobalLegal` 是纯 `DOMAIN-SUFFIX` 列表，用 `domain`（`format: mrs`）的 `global-legal/mihomo-domain.mrs`。`tools/validate_templates.py` 会断言这三处声明。
+- 规则集声明必须匹配上游内容：`VoidClaude` 与 `PCDN` 用 `class_yaml`（`behavior: classical`），因为前者含 `PROCESS-NAME`/`IP-CIDR`/`IP-ASN`、后者含 `DOMAIN-REGEX`，这些类型 `behavior: domain` 无法承载；`VoidGlobalLegal`、`CNGoogleAllow`（`google-cn-reachable`）与 `DevToolchains`（`dev-toolchains`）均为纯域名集合，使用 `domain`（`format: mrs`）。`CNGoogleAllow` 位于 `GEOSITE,GOOGLE-CN,REJECT,no-resolve` 与 `DOMAIN-SUFFIX,google.cn,REJECT,no-resolve` 之前，仅受控放行经审计存在大陆直连解析的 Google 开发者文档、SDK 下载与基础设施域名，未授权的 `GOOGLE-CN` / `google.cn` 条目继续拒绝。`tools/validate_templates.py` 会校验上述规则顺序、DNS 策略排序安全性与声明一致性。
 - IPPure 使用的 `icanhazip.com`（含 IPv4/IPv6 子域）、`api.123169.xyz`、`cf.999831.xyz`，以及 `ipify.org`、`ipapi.co` 交给 `IPCheck`。检测域名的 UDP/443 拒绝后回落 HTTPS/TCP，便于检查仅支持 TCP 的 SOCKS5 出口。
 - IPPure 主域规则为 `DOMAIN-SUFFIX,ippure.com,IPCheck,no-resolve`。
 - `VoidSTUN` 路由到独立的 `STUN` 组，默认跟随 `PROXY`；所有完整模板的该组候选前五项依次为 `PROXY`、`AI`、`Claude`、`Google`、`跨境金融`，之后保持原有候选顺序。该规则位于通用 IP 检测及其他服务规则前，这里控制规则集覆盖的域名出口。

@@ -51,13 +51,19 @@ def query(port: int, name: str) -> str:
 
 def main() -> None:
     # Sort exactly as the subscriber output path does. The overlap provider must
-    # remain before rule-set:VoidAI, while AI-only domains still use VoidAI.
+    # remain before rule-set:VoidAI, while controlled CNGoogleAllow/DevToolchains
+    # providers must remain before cn_domain.
     policy = {
+        "rule-set:CNGoogleAllow": ["udp://127.0.0.1:1"],
+        "rule-set:DevToolchains": ["udp://127.0.0.1:1"],
         CLAUDE_OVERLAP_KEY: ["udp://127.0.0.1:1"],
         "rule-set:VoidAI": ["udp://127.0.0.1:1"],
+        "rule-set:cn_domain,blackmatrix7_direct": ["udp://127.0.0.1:1"],
     }
     sorted_keys = sorted(policy)
     assert sorted_keys.index(CLAUDE_OVERLAP_KEY) < sorted_keys.index("rule-set:VoidAI")
+    assert sorted_keys.index("rule-set:CNGoogleAllow") < sorted_keys.index("rule-set:cn_domain,blackmatrix7_direct")
+    assert sorted_keys.index("rule-set:DevToolchains") < sorted_keys.index("rule-set:cn_domain,blackmatrix7_direct")
 
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as claude_sock, socket.socket(
         socket.AF_INET, socket.SOCK_DGRAM

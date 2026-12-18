@@ -102,10 +102,13 @@ def validate(filename):
     pool_members = [member for member in group_map["IP池"]["proxies"] if member != "/a^/"]
     proxy_members = [member for member in group_map["PROXY"]["proxies"] if member != "/a^/"]
     assert pool_members == ["PROXY", *proxy_members]
-    for name, target in {"IP池": "PROXY", "AI": "PROXY", "Claude": "PROXY", "跨境金融": "PROXY", "STUN": "PROXY", "TikTok": "DIRECT", "海淘购物": "PROXY"}.items():
+    for name, target in {"IP池": "PROXY", "AI": "PROXY", "Claude": "PROXY", "GoogleCN": "Google", "DevTools": "PROXY", "跨境金融": "PROXY", "STUN": "PROXY", "TikTok": "DIRECT", "海淘购物": "PROXY"}.items():
         group = group_map[name]
         assert group.get("default-selected", group["proxies"][0]) == target, name
         assert group["proxies"][0] == target, (name, "Default must also work on older kernels")
+    assert group_map["GoogleCN"]["proxies"][:3] == ["Google", "DIRECT", "PROXY"]
+    assert group_map["DevTools"]["proxies"][:3] == ["PROXY", "DIRECT", "自动选择"]
+    assert names[names.index("Google") + 1:names.index("Google") + 3] == ["GoogleCN", "DevTools"]
     assert "default-selected" not in group_map["TikTok"]
     assert group_map["海淘购物"]["proxies"][:3] == ["PROXY", "DIRECT", "自动选择"]
     assert group_map["STUN"]["proxies"][:len(STUN_PREFIX)] == STUN_PREFIX, "STUN service candidate order"
@@ -159,6 +162,8 @@ def validate(filename):
     for name in referenced_filters:
         assert config["rule-providers"][name]["behavior"] in {"domain", "classical"}
     for name, path in {
+        "CNGoogleAllow": "google-cn-reachable",
+        "DevToolchains": "dev-toolchains",
         "VoidAClaudeOverlap": "void-claude-ai-overlap",
         "VoidSTUN": "stun",
     }.items():
@@ -191,9 +196,25 @@ def validate(filename):
     assert overlap_key in policy
     assert policy[overlap_key] == policy["rule-set:VoidClaudeMRS"]
     # Xboard/Sublink may sort mapping keys. The generated overlap rule must
-    # still precede VoidAI after that transformation.
+    # still precede VoidAI after that transformation, and controlled GoogleCN /
+    # DevToolchains / Google DNS policies must precede cn_domain in both raw
+    # and sorted key orders.
+    cn_policy_key = next(k for k in policy if k.startswith("rule-set:cn_domain,"))
+    raw_policy_keys = list(policy)
     sorted_policy_keys = sorted(policy)
     assert sorted_policy_keys.index(overlap_key) < sorted_policy_keys.index("rule-set:VoidAI")
+    for controlled_key, tag in {
+        "rule-set:CNGoogleAllow": "#GoogleCN",
+        "rule-set:DevToolchains": "#DevTools",
+        "rule-set:Gemini,Google": "#Google",
+    }.items():
+        assert policy[controlled_key] == [s.replace("#AI", tag) for s in policy["rule-set:VoidAI"]]
+        assert raw_policy_keys.index(controlled_key) < raw_policy_keys.index(cn_policy_key)
+        assert sorted_policy_keys.index(controlled_key) < sorted_policy_keys.index(cn_policy_key)
+    assert config["rules"].index("RULE-SET,DevToolchains,DevTools") < config["rules"].index("GEOSITE,GOOGLE-CN,REJECT,no-resolve")
+    assert config["rules"].index("RULE-SET,CNGoogleAllow,GoogleCN") < config["rules"].index("GEOSITE,GOOGLE-CN,REJECT,no-resolve")
+    assert config["rules"].index("GEOSITE,GOOGLE-CN,REJECT,no-resolve") < config["rules"].index("DOMAIN-SUFFIX,google.cn,REJECT,no-resolve")
+    assert config["rules"].index("DOMAIN-SUFFIX,google.cn,REJECT,no-resolve") < config["rules"].index("RULE-SET,Google,Google")
     assert config["rules"].index("RULE-SET,VoidClaude,Claude") < config["rules"].index("RULE-SET,VoidAI,AI")
     assert config["rules"][config["rules"].index("RULE-SET,VoidCrossBorderFinance,跨境金融") + 1] == "RULE-SET,VoidClaude,Claude"
     assert "DOMAIN-SUFFIX,ippure.com,IPCheck,no-resolve" in config["rules"]

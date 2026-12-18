@@ -463,6 +463,69 @@ proxy-groups:
       - 故障转移-其他
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google.png"
 
+  # --- Google 大陆可达受控放行组 ---
+  # 仅包含经审计存在大陆直连解析的 Google 文档、SDK 下载与基础设施域名，默认跟随 Google 代理，也可按需切直连
+  - name: GoogleCN
+    type: select
+    proxies:
+      - Google
+      - DIRECT
+      - PROXY
+      - 自动选择
+      - 全部手选
+      - 地区手选
+      - 自建节点
+      - 自建选1
+      - 自建选2
+      - 自建选3
+      - 负载均衡-US
+      - 负载均衡-HK
+      - 负载均衡-SG
+      - 负载均衡-JP
+      - 负载均衡-其他
+      - 自动测速-US
+      - 自动测速-HK
+      - 自动测速-SG
+      - 自动测速-JP
+      - 自动测速-其他
+      - 故障转移-US
+      - 故障转移-HK
+      - 故障转移-SG
+      - 故障转移-JP
+      - 故障转移-其他
+    icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google.png"
+
+  # --- 开发者工具链与包仓库 ---
+  # Go / Kotlin / JetBrains / Android / Flutter / Dart / Java / Gradle / Maven 等工具链，默认走代理
+  - name: DevTools
+    type: select
+    proxies:
+      - PROXY
+      - DIRECT
+      - 自动选择
+      - 全部手选
+      - 地区手选
+      - 自建节点
+      - 自建选1
+      - 自建选2
+      - 自建选3
+      - 负载均衡-US
+      - 负载均衡-HK
+      - 负载均衡-SG
+      - 负载均衡-JP
+      - 负载均衡-其他
+      - 自动测速-US
+      - 自动测速-HK
+      - 自动测速-SG
+      - 自动测速-JP
+      - 自动测速-其他
+      - 故障转移-US
+      - 故障转移-HK
+      - 故障转移-SG
+      - 故障转移-JP
+      - 故障转移-其他
+    icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/GitHub.png"
+
   # # --- 非地区解锁流媒体 ---
   # - name: 非地区解锁流媒体
   #   type: select
@@ -990,18 +1053,17 @@ dns:
     '+.uegov.org':
       - 'https://223.5.5.5/dns-query#DIRECT'
       - 'https://doh.pub/dns-query#DIRECT'
-    'rule-set:cn_domain,blackmatrix7_direct,Tencent,MeiTuan,NetEase,Alibaba,AliPay,JingDong,ShiJiChaoXing,UnionPay,GameDownloadCN,EPIC,SteamCN':
-      - '223.5.5.5'
-      - '119.29.29.29'
-      - '114.114.114.114'
-    'rule-set:VoidGlobalLegal':
-      - '223.5.5.5'
-      - '119.29.29.29'
-      - '114.114.114.114'
-    'geosite:category-games@cn':
-      - '223.5.5.5'
-      - '119.29.29.29'
-      - '114.114.114.114'
+    # Controlled GoogleCN & DevToolchains must sort and evaluate before cn_domain.
+    'rule-set:CNGoogleAllow':
+      - 'https://8.8.8.8/dns-query#GoogleCN'
+      - 'https://1.1.1.1/dns-query#GoogleCN'
+      - 'https://9.9.9.9/dns-query#GoogleCN'
+      - 'https://208.67.222.222/dns-query#GoogleCN'
+    'rule-set:DevToolchains':
+      - 'https://8.8.8.8/dns-query#DevTools'
+      - 'https://1.1.1.1/dns-query#DevTools'
+      - 'https://9.9.9.9/dns-query#DevTools'
+      - 'https://208.67.222.222/dns-query#DevTools'
     # Generated VoidAI/Claude overlap must sort before VoidAI in subscribers.
     'rule-set:VoidAClaudeOverlap':
       - 'https://8.8.8.8/dns-query#Claude'
@@ -1028,6 +1090,18 @@ dns:
       - 'https://1.1.1.1/dns-query#海淘购物'
       - 'https://9.9.9.9/dns-query#海淘购物'
       - 'https://208.67.222.222/dns-query#海淘购物'
+    'rule-set:cn_domain,blackmatrix7_direct,Tencent,MeiTuan,NetEase,Alibaba,AliPay,JingDong,ShiJiChaoXing,UnionPay,GameDownloadCN,EPIC,SteamCN':
+      - '223.5.5.5'
+      - '119.29.29.29'
+      - '114.114.114.114'
+    'rule-set:VoidGlobalLegal':
+      - '223.5.5.5'
+      - '119.29.29.29'
+      - '114.114.114.114'
+    'geosite:category-games@cn':
+      - '223.5.5.5'
+      - '119.29.29.29'
+      - '114.114.114.114'
     'rule-set:BiliBili':
       - '223.5.5.5'
       - '119.29.29.29'
@@ -1125,10 +1199,14 @@ rules:
   # Services
   # BiliBili
   - RULE-SET,BiliBili,哔哩哔哩
+  # Dev Toolchains
+  - RULE-SET,DevToolchains,DevTools
   # Google
   - DOMAIN-SUFFIX,googleapis.com,Google,no-resolve
   - DOMAIN-SUFFIX,gstatic.com,Google,no-resolve
+  - RULE-SET,CNGoogleAllow,GoogleCN
   - GEOSITE,GOOGLE-CN,REJECT,no-resolve
+  - DOMAIN-SUFFIX,google.cn,REJECT,no-resolve
   - RULE-SET,Gemini,Google
   - RULE-SET,Google,Google
   - GEOIP,GOOGLE,Google,no-resolve
@@ -1231,6 +1309,8 @@ rule-anchor:
   class: &class {type: http, interval: 86400, behavior: classical, format: text}
   class_yaml: &class_yaml {type: http, interval: 86400, behavior: classical, format: yaml}
 rule-providers:
+  CNGoogleAllow: { <<: *domain, url: "https://gh-proxy.org/https://raw.githubusercontent.com/VoidInTheShell/void-rules/main/dist/google-cn-reachable/mihomo-domain.mrs" }
+  DevToolchains: { <<: *domain, url: "https://gh-proxy.org/https://raw.githubusercontent.com/VoidInTheShell/void-rules/main/dist/dev-toolchains/mihomo-domain.mrs" }
   VoidClaude: { <<: *class_yaml, url: "https://gh-proxy.org/https://raw.githubusercontent.com/VoidInTheShell/void-rules/main/dist/void-claude-rules/mihomo-classical.yaml" }
   VoidClaudeMRS: { <<: *domain, url: "https://gh-proxy.org/https://raw.githubusercontent.com/VoidInTheShell/void-rules/main/dist/void-claude-rules/mihomo-domain.mrs" }
   VoidAClaudeOverlap: { <<: *domain, url: "https://gh-proxy.org/https://raw.githubusercontent.com/VoidInTheShell/void-rules/main/dist/void-claude-ai-overlap/mihomo-domain.mrs" }
